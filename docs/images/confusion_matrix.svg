@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 520" role="img" aria-label="Confusion matrix on 1,208 test images" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker></defs>
+<rect width="760" height="520" rx="16" fill="#ffffff"/>
+<text x="40" y="46" font-size="22" fill="#0f172a" font-weight="600" text-anchor="start">Confusion matrix: 98.18% accuracy</text>
+<text x="40" y="72" font-size="14" fill="#475569" font-weight="400" text-anchor="start">1,208 test images that do not appear in the training folder</text>
+<text x="450" y="102" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">Predicted</text>
+<text x="255.0" y="122" font-size="14" fill="#0f172a" font-weight="600" text-anchor="middle">Glioma</text>
+<text x="176" y="175.0" font-size="14" fill="#0f172a" font-weight="600" text-anchor="end">Glioma</text>
+<rect x="192" y="134" width="126" height="72" rx="8" fill="rgb(43,103,235)"/>
+<text x="255.0" y="177.0" font-size="20" fill="#ffffff" font-weight="600" text-anchor="middle">283</text>
+<rect x="322" y="134" width="126" height="72" rx="8" fill="rgb(194,211,246)"/>
+<text x="385.0" y="177.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">16</text>
+<rect x="452" y="134" width="126" height="72" rx="8" fill="rgb(229,237,248)"/>
+<text x="515.0" y="177.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">1</text>
+<rect x="582" y="134" width="126" height="72" rx="8" fill="rgb(241,245,249)"/>
+<text x="645.0" y="177.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">0</text>
+<text x="385.0" y="122" font-size="14" fill="#0f172a" font-weight="600" text-anchor="middle">Meningioma</text>
+<text x="176" y="251.0" font-size="14" fill="#0f172a" font-weight="600" text-anchor="end">Meningioma</text>
+<rect x="192" y="210" width="126" height="72" rx="8" fill="rgb(229,237,248)"/>
+<text x="255.0" y="253.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">1</text>
+<rect x="322" y="210" width="126" height="72" rx="8" fill="rgb(38,100,235)"/>
+<text x="385.0" y="253.0" font-size="20" fill="#ffffff" font-weight="600" text-anchor="middle">301</text>
+<rect x="452" y="210" width="126" height="72" rx="8" fill="rgb(229,237,248)"/>
+<text x="515.0" y="253.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">1</text>
+<rect x="582" y="210" width="126" height="72" rx="8" fill="rgb(229,237,248)"/>
+<text x="645.0" y="253.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">1</text>
+<text x="515.0" y="122" font-size="14" fill="#0f172a" font-weight="600" text-anchor="middle">No tumor</text>
+<text x="176" y="327.0" font-size="14" fill="#0f172a" font-weight="600" text-anchor="end">No tumor</text>
+<rect x="192" y="286" width="126" height="72" rx="8" fill="rgb(241,245,249)"/>
+<text x="255.0" y="329.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">0</text>
+<rect x="322" y="286" width="126" height="72" rx="8" fill="rgb(241,245,249)"/>
+<text x="385.0" y="329.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">0</text>
+<rect x="452" y="286" width="126" height="72" rx="8" fill="rgb(37,99,235)"/>
+<text x="515.0" y="329.0" font-size="20" fill="#ffffff" font-weight="600" text-anchor="middle">309</text>
+<rect x="582" y="286" width="126" height="72" rx="8" fill="rgb(241,245,249)"/>
+<text x="645.0" y="329.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">0</text>
+<text x="645.0" y="122" font-size="14" fill="#0f172a" font-weight="600" text-anchor="middle">Pituitary</text>
+<text x="176" y="403.0" font-size="14" fill="#0f172a" font-weight="600" text-anchor="end">Pituitary</text>
+<rect x="192" y="362" width="126" height="72" rx="8" fill="rgb(241,245,249)"/>
+<text x="255.0" y="405.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">0</text>
+<rect x="322" y="362" width="126" height="72" rx="8" fill="rgb(224,233,248)"/>
+<text x="385.0" y="405.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">2</text>
+<rect x="452" y="362" width="126" height="72" rx="8" fill="rgb(241,245,249)"/>
+<text x="515.0" y="405.0" font-size="20" fill="#0f172a" font-weight="600" text-anchor="middle">0</text>
+<rect x="582" y="362" width="126" height="72" rx="8" fill="rgb(38,99,235)"/>
+<text x="645.0" y="405.0" font-size="20" fill="#ffffff" font-weight="600" text-anchor="middle">293</text>
+<text transform="translate(50 284) rotate(-90)" font-size="13" fill="#475569" text-anchor="middle">Actual</text>
+<text x="190" y="476" font-size="14" fill="#475569" font-weight="400" text-anchor="start">Most common error: 16 gliomas classified as meningioma.</text>
+</svg>

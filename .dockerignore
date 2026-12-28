@@ -1,0 +1,8 @@
+.git
+docs
+mobile
+samples
+**/__pycache__
+**/.pytest_cache
+backend/tests
+backend/training

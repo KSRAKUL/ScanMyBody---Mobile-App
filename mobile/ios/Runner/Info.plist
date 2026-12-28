@@ -4,6 +4,12 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of an MRI scan to analyze it.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose an MRI scan from your photos to analyze it.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save analysis images to your photos.</string>
 	<key>CFBundleDisplayName</key>
 	<string>ScanMyBody</string>
 	<key>CFBundleExecutable</key>

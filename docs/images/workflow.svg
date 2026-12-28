@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" role="img" aria-label="ScanMyBody workflow from image selection to report" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker></defs>
+<rect width="1120" height="470" rx="16" fill="#ffffff"/>
+<text x="40" y="46" font-size="22" fill="#0f172a" font-weight="600" text-anchor="start">How a scan is analyzed</text>
+<rect x="40" y="80" width="228" height="104" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="154.0" y="128.0" font-size="16" fill="#0f172a" font-weight="600" text-anchor="middle">1. Select scan</text>
+<text x="154.0" y="150.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">Gallery or camera</text>
+<rect x="310" y="80" width="228" height="104" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="424.0" y="128.0" font-size="16" fill="#0f172a" font-weight="600" text-anchor="middle">2. Upload</text>
+<text x="424.0" y="150.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">POST /api/v1/analyze</text>
+<rect x="580" y="80" width="228" height="104" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="694.0" y="118.0" font-size="16" fill="#0f172a" font-weight="600" text-anchor="middle">3. Validate</text>
+<text x="694.0" y="140.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">Grayscale, dark background,</text>
+<text x="694.0" y="159.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">head-shaped outline</text>
+<rect x="850" y="80" width="228" height="104" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="964.0" y="118.0" font-size="16" fill="#0f172a" font-weight="600" text-anchor="middle">4. Prepare</text>
+<text x="964.0" y="140.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">Resize to 224 x 224,</text>
+<text x="964.0" y="159.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">normalize</text>
+<rect x="40" y="310" width="228" height="104" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+<text x="154.0" y="348.0" font-size="16" fill="#0f172a" font-weight="600" text-anchor="middle">8. Save</text>
+<text x="154.0" y="370.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">History on the device,</text>
+<text x="154.0" y="389.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">gallery, share</text>
+<rect x="310" y="310" width="228" height="104" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+<text x="424.0" y="348.0" font-size="16" fill="#0f172a" font-weight="600" text-anchor="middle">7. Report</text>
+<text x="424.0" y="370.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">Class, confidence,</text>
+<text x="424.0" y="389.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">heatmap, explanation</text>
+<rect x="580" y="310" width="228" height="104" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="694.0" y="348.0" font-size="16" fill="#0f172a" font-weight="600" text-anchor="middle">6. Grad-CAM</text>
+<text x="694.0" y="370.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">Map of the areas that</text>
+<text x="694.0" y="389.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">drove the prediction</text>
+<rect x="850" y="310" width="228" height="104" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="964.0" y="348.0" font-size="16" fill="#0f172a" font-weight="600" text-anchor="middle">5. Classify</text>
+<text x="964.0" y="370.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">EfficientNet-B0,</text>
+<text x="964.0" y="389.0" font-size="13" fill="#475569" font-weight="400" text-anchor="middle">4 classes</text>
+<path d="M272 132H305" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<path d="M306 362H273" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<path d="M542 132H575" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<path d="M576 362H543" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<path d="M812 132H845" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<path d="M846 362H813" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<path d="M964 188V305" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<rect x="594" y="226" width="200" height="48" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+<text x="694.0" y="256.0" font-size="16" fill="#0f172a" font-weight="600" text-anchor="middle">Rejected with a reason</text>
+<path d="M694 188V221" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<text x="702" y="208" font-size="12" fill="#dc2626" font-weight="400" text-anchor="start">not an MRI</text>
+<text x="40" y="448" font-size="13" fill="#475569" font-weight="400" text-anchor="start">Blue: runs on the server or sends data to it.  Green: shown and stored in the app.</text>
+</svg>

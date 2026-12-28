@@ -1,163 +1,107 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
-class ScanRecord {
-  final String id;
-  final DateTime timestamp;
-  final String tumorType;
-  final double confidence;
-  final String risk;
-  final String imagePath;
-  final Map<String, dynamic> xaiData;
+import '../models/analysis_result.dart';
+import '../models/scan_record.dart';
 
-  ScanRecord({
-    required this.id,
-    required this.timestamp,
-    required this.tumorType,
-    required this.confidence,
-    required this.risk,
-    required this.imagePath,
-    required this.xaiData,
-  });
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'timestamp': timestamp.toIso8601String(),
-    'tumorType': tumorType,
-    'confidence': confidence,
-    'risk': risk,
-    'imagePath': imagePath,
-    'xaiData': xaiData,
-  };
-
-  factory ScanRecord.fromJson(Map<String, dynamic> json) => ScanRecord(
-    id: json['id'],
-    timestamp: DateTime.parse(json['timestamp']),
-    tumorType: json['tumorType'],
-    confidence: json['confidence'],
-    risk: json['risk'],
-    imagePath: json['imagePath'],
-    xaiData: json['xaiData'] ?? {},
-  );
-}
-
+/// Stores scans as files in the app's private documents folder.
 class HistoryService {
-  static final HistoryService _instance = HistoryService._internal();
-  factory HistoryService() => _instance;
-  HistoryService._internal();
+  HistoryService._();
+  static final HistoryService instance = HistoryService._();
 
-  List<ScanRecord> _records = [];
-  bool _isLoaded = false;
+  final List<ScanRecord> _records = [];
+  Directory? _directory;
 
-  Future<Directory> get _storageDir async {
-    final dir = await getApplicationDocumentsDirectory();
-    final historyDir = Directory('${dir.path}/scan_history');
-    if (!await historyDir.exists()) {
-      await historyDir.create(recursive: true);
-    }
-    return historyDir;
-  }
+  Future<Directory> _open() async {
+    if (_directory != null) return _directory!;
+    final documents = await getApplicationDocumentsDirectory();
+    final directory = await Directory('${documents.path}/scan_history').create(recursive: true);
+    if (_directory != null) return _directory!; // Another caller finished first.
 
-  Future<String> get _historyFilePath async {
-    final dir = await _storageDir;
-    return '${dir.path}/history.json';
-  }
-
-  Future<void> loadHistory() async {
-    if (_isLoaded) return;
-    
-    try {
-      final filePath = await _historyFilePath;
-      final file = File(filePath);
-      
-      if (await file.exists()) {
-        final contents = await file.readAsString();
-        final List<dynamic> jsonList = jsonDecode(contents);
-        _records = jsonList.map((json) => ScanRecord.fromJson(json)).toList();
-        _records.sort((a, b) => b.timestamp.compareTo(a.timestamp)); // Newest first
+    final index = File('${directory.path}/history.json');
+    if (index.existsSync()) {
+      try {
+        for (final json in jsonDecode(index.readAsStringSync()) as List) {
+          _records.add(ScanRecord.fromJson(json as Map<String, dynamic>));
+        }
+        _records.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      } catch (e) {
+        // Keep the unreadable file for recovery instead of overwriting it.
+        debugPrint('Could not read scan history: $e');
+        index.renameSync('${index.path}.bak');
       }
-      _isLoaded = true;
-    } catch (e) {
-      _records = [];
-      _isLoaded = true;
     }
+    return _directory = directory;
   }
 
-  Future<void> _saveHistory() async {
-    try {
-      final filePath = await _historyFilePath;
-      final file = File(filePath);
-      final jsonList = _records.map((r) => r.toJson()).toList();
-      await file.writeAsString(jsonEncode(jsonList));
-    } catch (e) {
-      // Silent fail
-    }
-  }
-
-  Future<ScanRecord> addScan({
-    required Uint8List imageBytes,
-    required String tumorType,
-    required double confidence,
-    required String risk,
-    required Map<String, dynamic> xaiData,
-  }) async {
-    await loadHistory();
-    
-    final id = DateTime.now().millisecondsSinceEpoch.toString();
-    final dir = await _storageDir;
-    final imagePath = '${dir.path}/scan_$id.png';
-    
-    // Save image
-    await File(imagePath).writeAsBytes(imageBytes);
-    
-    final record = ScanRecord(
-      id: id,
-      timestamp: DateTime.now(),
-      tumorType: tumorType,
-      confidence: confidence,
-      risk: risk,
-      imagePath: imagePath,
-      xaiData: xaiData,
-    );
-    
-    _records.insert(0, record);
-    await _saveHistory();
-    
-    return record;
+  Future<void> _save() async {
+    final directory = await _open();
+    await File('${directory.path}/history.json')
+        .writeAsString(jsonEncode([for (final record in _records) record.toJson()]));
   }
 
   Future<List<ScanRecord>> getHistory() async {
-    await loadHistory();
-    return List.from(_records);
+    await _open();
+    return List.of(_records);
   }
 
-  Future<void> deleteRecord(String id) async {
-    await loadHistory();
-    
-    final record = _records.firstWhere((r) => r.id == id, orElse: () => throw Exception('Not found'));
-    
-    // Delete image file
-    try {
-      await File(record.imagePath).delete();
-    } catch (_) {}
-    
-    _records.removeWhere((r) => r.id == id);
-    await _saveHistory();
-  }
+  /// Only valid for records returned by [getHistory] or [addScan].
+  File imageFile(ScanRecord record) => File('${_directory!.path}/${record.imageName}');
 
-  Future<void> clearHistory() async {
-    await loadHistory();
-    
-    for (final record in _records) {
-      try {
-        await File(record.imagePath).delete();
-      } catch (_) {}
+  Future<ScanRecord> addScan(AnalysisResult result, Uint8List image) async {
+    final directory = await _open();
+    final now = DateTime.now();
+    final id = now.microsecondsSinceEpoch.toString();
+    final record = ScanRecord(
+      id: id,
+      timestamp: now,
+      tumorType: result.tumorType,
+      confidence: result.confidence,
+      risk: result.risk,
+      imageName: 'scan_$id.png',
+      heatmapName: result.heatmap == null ? null : 'heatmap_$id.png',
+      location: result.location,
+      explanation: result.explanation,
+    );
+    await File('${directory.path}/${record.imageName}').writeAsBytes(image);
+    if (result.heatmap != null) {
+      await File('${directory.path}/${record.heatmapName}').writeAsBytes(result.heatmap!);
     }
-    
+    _records.insert(0, record);
+    await _save();
+    return record;
+  }
+
+  /// Rebuilds the full result of a saved scan, so its report can be reopened.
+  Future<AnalysisResult> loadResult(ScanRecord record) async {
+    final directory = await _open();
+    final heatmap = record.heatmapName == null ? null : File('${directory.path}/${record.heatmapName}');
+    return AnalysisResult(
+      tumorType: record.tumorType,
+      confidence: record.confidence,
+      risk: record.risk,
+      explanation: record.explanation,
+      location: record.location,
+      heatmap: heatmap != null && heatmap.existsSync() ? await heatmap.readAsBytes() : null,
+    );
+  }
+
+  Future<void> deleteRecord(ScanRecord record) async {
+    final directory = await _open();
+    _records.removeWhere((r) => r.id == record.id);
+    await _save();
+    for (final name in [record.imageName, record.heatmapName]) {
+      final file = File('${directory.path}/$name');
+      if (name != null && file.existsSync()) await file.delete();
+    }
+  }
+
+  @visibleForTesting
+  void reset() {
     _records.clear();
-    await _saveHistory();
+    _directory = null;
   }
 }
-

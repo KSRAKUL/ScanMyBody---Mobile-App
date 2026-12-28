@@ -1,62 +1,65 @@
+import 'dart:async';
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
-class ApiResult {
-  final bool success;
-  final String? error;
-  final Map<String, dynamic>? data;
+import '../core/settings/app_settings.dart';
+import '../models/analysis_result.dart';
 
-  ApiResult({required this.success, this.error, this.data});
+/// An error with a message that can be shown to the user.
+class ApiException implements Exception {
+  final String message;
+  const ApiException(this.message);
+
+  @override
+  String toString() => message;
 }
 
 class ApiService {
-  // ============= DEPLOYMENT CONFIGURATION =============
-  // 
-  // LOCAL DEVELOPMENT (Testing - requires same WiFi)
-  static const String baseUrl = 'http://10.189.187.26:8000/api/v1'; // Update this to your local machine's IP
-  // static const String baseUrl = 'https://scanmybody-api.onrender.com/api/v1'; 
-  //
-  // =====================================================
+  final http.Client _client;
+  ApiService({http.Client? client}) : _client = client ?? http.Client();
 
-  Future<ApiResult> analyzeImage(XFile imageFile) async {
+  Uri _uri(String path) => Uri.parse('${AppSettings.instance.serverUrl}/api/v1/$path');
+
+  Future<AnalysisResult> analyzeImage(XFile image) async {
+    final bytes = await image.readAsBytes();
     try {
-      final bytes = await imageFile.readAsBytes();
-      
-      var uri = Uri.parse("$baseUrl/analyze");
-
-      var request = http.MultipartRequest("POST", uri);
-      
-      var multipartFile = http.MultipartFile.fromBytes(
-        'file',
-        bytes,
-        filename: imageFile.name,
-      );
-
-      request.files.add(multipartFile);
-
-      // Add timeout to prevent infinite loading
-      var response = await request.send().timeout(
-        const Duration(seconds: 120), // Increased timeout for cloud
-        onTimeout: () {
-          throw Exception('Request timed out. Server may be waking up (cold start). Try again.');
-        },
-      );
-      var responseBody = await response.stream.bytesToString();
-
+      final request = http.MultipartRequest('POST', _uri('analyze'))
+        ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: image.name));
+      // Free hosting can take over a minute to wake up.
+      final response = await _client.send(request).then(http.Response.fromStream).timeout(const Duration(seconds: 120));
       if (response.statusCode == 200) {
-        return ApiResult(success: true, data: jsonDecode(responseBody));
-      } else {
-        try {
-          var errorData = jsonDecode(responseBody);
-          return ApiResult(success: false, error: errorData['detail'] ?? "Server Error");
-        } catch (_) {
-           return ApiResult(success: false, error: "Server Error: ${response.statusCode}");
-        }
+        return AnalysisResult.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
       }
-    } catch (e) {
-      return ApiResult(success: false, error: "Connection Error: $e");
+      throw ApiException(_errorDetail(response));
+    } on ApiException {
+      rethrow;
+    } on TimeoutException {
+      throw const ApiException('The server took too long to answer. Please try again.');
+    } on http.ClientException {
+      throw const ApiException('Cannot reach the server. Check your connection and the server address in Settings.');
+    } catch (_) {
+      throw const ApiException('The server sent an unexpected answer. Check the server address in Settings.');
     }
   }
-}
 
+  Future<bool> isServerReachable() async {
+    try {
+      final response = await _client.get(_uri('health')).timeout(const Duration(seconds: 60));
+      return response.statusCode == 200 && (jsonDecode(response.body) as Map)['status'] == 'ok';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static String _errorDetail(http.Response response) {
+    try {
+      final detail = (jsonDecode(response.body) as Map)['detail'];
+      if (detail is String) return detail;
+    } catch (_) {
+      // Not JSON, for example a proxy error page.
+    }
+    return 'Server error (${response.statusCode}). Check the server address in Settings.';
+  }
+}

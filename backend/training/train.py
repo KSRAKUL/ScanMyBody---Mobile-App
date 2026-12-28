@@ -1,14 +1,15 @@
 """
-🧠 OPTIMIZED Brain Tumor Classification
-========================================
-✓ Lightweight: EfficientNet-B0 (fast training & inference)
-✓ High Precision: Focal Loss + Class Weights
-✓ High Accuracy: Strong augmentation + proper regularization
-✓ MRI-Ready: Grayscale-aware preprocessing
+Trains the EfficientNet-B0 brain tumor classifier.
+
+    python backend/training/train.py --data "path/to/dataset"
+
+The dataset folder needs Training, Validation and Testing sub-folders, each with
+one folder per class. Uses focal loss with class weights and early stopping.
 """
 
-import os
+import argparse
 import copy
+import os
 import time
 import torch
 import torch.nn as nn
@@ -21,7 +22,6 @@ from collections import Counter
 # =============================================================================
 # CONFIGURATION
 # =============================================================================
-DATA_DIR = r"C:\Users\ksrak\Documents\Brain MRI"
 MODEL_SAVE_DIR = os.path.join(os.path.dirname(__file__), "../models")
 os.makedirs(MODEL_SAVE_DIR, exist_ok=True)
 
@@ -73,12 +73,12 @@ def get_data_transforms(input_size):
         ]),
     }
 
-def load_data():
+def load_data(data_dir):
     print("Loading dataset...")
     data_transforms = get_data_transforms(INPUT_SIZE)
     
     image_datasets = {
-        x: datasets.ImageFolder(os.path.join(DATA_DIR, x), data_transforms[x])
+        x: datasets.ImageFolder(os.path.join(data_dir, x), data_transforms[x])
         for x in ['Training', 'Validation', 'Testing']
     }
     
@@ -91,8 +91,7 @@ def load_data():
     class_names = image_datasets['Training'].classes
     
     # Class weights
-    train_labels = [label for _, label in image_datasets['Training']]
-    class_counts = Counter(train_labels)
+    class_counts = Counter(image_datasets['Training'].targets)
     total = sum(class_counts.values())
     class_weights = torch.tensor([total / class_counts[i] for i in range(len(class_names))], dtype=torch.float32)
     class_weights = class_weights / class_weights.sum() * len(class_names)
@@ -163,7 +162,7 @@ def train_model(model, dataloaders, dataset_sizes, criterion, optimizer, schedul
                     best_acc = epoch_acc
                     best_model_wts = copy.deepcopy(model.state_dict())
                     patience = 0
-                    print(f'  ✓ New best: {best_acc*100:.2f}%')
+                    print(f'  New best: {best_acc*100:.2f}%')
                 else:
                     patience += 1
                     if patience >= EARLY_STOP_PATIENCE:
@@ -212,6 +211,10 @@ def test_model(model, dataloader, dataset_size, class_names, device):
 # MAIN
 # =============================================================================
 def main():
+    parser = argparse.ArgumentParser(description='Train the brain tumor classifier')
+    parser.add_argument('--data', required=True, help='Dataset folder')
+    args = parser.parse_args()
+
     print('='*50)
     print('BRAIN TUMOR CLASSIFICATION')
     print('Lightweight + High Accuracy')
@@ -220,7 +223,7 @@ def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print(f'Device: {device}')
     
-    dataloaders, sizes, classes, weights = load_data()
+    dataloaders, sizes, classes, weights = load_data(args.data)
     print(f'Classes: {classes}')
     print(f'Training: {sizes["Training"]} | Val: {sizes["Validation"]} | Test: {sizes["Testing"]}')
     
@@ -240,7 +243,7 @@ def main():
     with open(os.path.join(MODEL_SAVE_DIR, 'classes.txt'), 'w') as f:
         f.write('\n'.join(classes))
     
-    print(f'\n✓ Model saved!')
+    print('\nModel saved.')
     print(f'  Val: {best_acc*100:.2f}% | Test: {test_acc*100:.2f}%')
 
 if __name__ == '__main__':

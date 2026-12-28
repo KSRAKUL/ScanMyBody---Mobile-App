@@ -1,11 +1,11 @@
 {
-    "name": "mobile",
-    "short_name": "mobile",
+    "name": "ScanMyBody",
+    "short_name": "ScanMyBody",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Brain tumor classification from MRI scans",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

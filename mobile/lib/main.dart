@@ -1,61 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
-import 'core/theme/theme_notifier.dart';
 import 'features/login_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ),
-  );
+  await AppSettings.instance.load();
   runApp(const ScanMyBodyApp());
 }
 
-class ScanMyBodyApp extends StatefulWidget {
+class ScanMyBodyApp extends StatelessWidget {
   const ScanMyBodyApp({super.key});
 
   @override
-  State<ScanMyBodyApp> createState() => _ScanMyBodyAppState();
-}
-
-class _ScanMyBodyAppState extends State<ScanMyBodyApp> {
-  final ThemeNotifier _themeNotifier = ThemeNotifier();
-
-  @override
-  void initState() {
-    super.initState();
-    _themeNotifier.addListener(_onThemeChanged);
-  }
-
-  void _onThemeChanged() {
-    setState(() {});
-    // Update status bar based on theme
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: _themeNotifier.isDarkMode ? Brightness.light : Brightness.dark,
-    ));
-  }
-
-  @override
-  void dispose() {
-    _themeNotifier.removeListener(_onThemeChanged);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'ScanMyBody',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: _themeNotifier.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      home: const LoginScreen(),
+    return ListenableBuilder(
+      listenable: AppSettings.instance,
+      builder: (context, _) {
+        final isDark = AppSettings.instance.isDarkMode;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(statusBarColor: Colors.transparent),
+          child: MaterialApp(
+            title: 'ScanMyBody',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+            home: const LoginScreen(),
+          ),
+        );
+      },
     );
   }
 }
-

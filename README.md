@@ -1,364 +1,218 @@
-<div align="center">
+# ScanMyBody
 
-![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?style=for-the-badge&logo=flutter&logoColor=white)
-![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?style=for-the-badge&logo=dart&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-REST%20API-000000?style=for-the-badge&logo=flask&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![Render](https://img.shields.io/badge/Render-Deployed-46E3B7?style=for-the-badge&logo=render&logoColor=white)
+A mobile app that classifies brain MRI scans. It combines a Flutter app with a FastAPI backend running an EfficientNet-B0 model, and shows a Grad-CAM heatmap of the areas that influenced each result.
 
-<br/>
+![Flutter](https://img.shields.io/badge/Flutter-3.27-02569B?logo=flutter&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.5-EE4C2C?logo=pytorch&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 
-# 🧠 ScanMyBody
-### AI-Powered Brain Tumor Detection Mobile App
+> **Medical disclaimer:** This project is for research and education only. It is not a medical device and does not replace a diagnosis by a qualified doctor.
 
-> **A full-stack cross-platform mobile application that connects to a cloud-deployed AI backend to detect and classify brain tumors from MRI scans — delivering real-time diagnosis with confidence scores directly on your phone.**
+## Sample output
 
-<br/>
+Results of the shipped model on the scans in [`samples`](samples):
 
-[![GitHub stars](https://img.shields.io/github/stars/KSRAKUL/ScanMyBody---Mobile-App?style=social)](https://github.com/KSRAKUL/ScanMyBody---Mobile-App)
-[![GitHub forks](https://img.shields.io/github/forks/KSRAKUL/ScanMyBody---Mobile-App?style=social)](https://github.com/KSRAKUL/ScanMyBody---Mobile-App/forks)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-KSRAKUL-0077B5?style=social&logo=linkedin)](https://www.linkedin.com/in/ksrakul)
+![Input scans, Grad-CAM heatmaps and predictions](docs/images/sample_outputs.png)
 
-</div>
+## Features
 
+- **Four classes:** glioma, meningioma, pituitary tumor and no tumor, with a confidence score
+- **Grad-CAM heatmap:** shows which areas of the scan drove the prediction
+- **Input check:** rejects photos and other images that do not look like a brain MRI
+- **History:** saved scans stay on the device, and their full reports can be reopened
+- **Share and save:** send a report to other apps, or save the images to the gallery
+- **Settings:** dark mode, history on or off, and the server address
 
-## 🔍 Overview
+## Workflow
 
-**ScanMyBody** is a full-stack mobile application that brings AI-powered brain tumor detection to any Android or iOS device. The app allows users to upload an MRI scan image directly from their phone, which is then sent to a **cloud-deployed Python/Flask REST API** running a trained deep learning model. Within seconds, the app returns a **diagnosis with confidence score** — classifying the scan as Glioma, Meningioma, Pituitary Tumor, or No Tumor.
+![Workflow from image selection to report](docs/images/workflow.svg)
 
-The backend leverages the same **Stacked Transfer Learning model** (EfficientNetB0 + MobileNetV3Small + NASNetMobile) trained in the companion research project, containerized with **Docker** and deployed on **Render** for reliable, scalable cloud inference.
+## Architecture
 
+![App and backend components](docs/images/architecture.svg)
 
+| Part | Technology |
+|---|---|
+| Mobile app | Flutter, Dart, Material 3 |
+| API | FastAPI, Uvicorn |
+| Model | EfficientNet-B0, PyTorch |
+| Image processing | OpenCV, Pillow |
+| Deployment | Docker, Render |
 
-## ✨ Key Features
+## Model results
 
-| Feature | Description |
-|---------|-------------|
-| 📸 **MRI Image Upload** | Upload brain MRI scans from Gallery or Camera |
-| 🛡️ **Smart MRI Validation** | Automatically rejects non-MRI images with clear error messages |
-| 🤖 **AI Inference** | Real-time classification via cloud-hosted deep learning model |
-| 🏷️ **4-Class Detection** | Identifies Glioma · Meningioma · No Tumor · Pituitary |
-| 📊 **Confidence Score** | Visual progress bar showing AI prediction probability |
-| 🌡️ **Grad-CAM Heatmap** | Color-coded attention map (Low → Mild → High → Critical) |
-| 🧠 **AI Explanation** | Tumor description, key characteristics & clinical recommendations |
-| 📋 **Scan History** | Full history of past scans with MRI thumbnails & diagnosis tags |
-| 👤 **User Profile** | Personalized profile with total scan count & settings |
-| 📤 **Share & Export** | Share analysis report via WhatsApp, Gmail, and more |
-| 💾 **Save to Gallery** | Download analysis report with heatmap overlay |
-| ☁️ **Cloud Backend** | Flask REST API deployed on Render — always available |
-| 🐳 **Dockerized** | Fully containerized backend for consistent deployment |
-| 📱 **Cross-Platform** | Single codebase for Android & iOS via Flutter |
+Measured with [`backend/training/evaluate.py`](backend/training/evaluate.py) on the Testing folder of a public four-class brain MRI dataset. 103 test images that also appear in the training folder were left out.
 
----
+![Confusion matrix](docs/images/confusion_matrix.svg)
 
-## 🏗️ System Architecture
+| Class | Precision | Recall |
+|---|---:|---:|
+| Glioma | 99.65% | 94.33% |
+| Meningioma | 94.36% | 99.01% |
+| No tumor | 99.36% | 100.00% |
+| Pituitary | 99.66% | 99.32% |
+| **Accuracy (1,208 images)** | | **98.18%** |
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                     SCANMYBODY ARCHITECTURE                     │
-│                                                                 │
-│   📱 MOBILE APP (Flutter/Dart)                                  │
-│   ┌─────────────────────────────────────────────────────────┐  │
-│   │  UI Layer           ViewModel Layer     Service Layer   │  │
-│   │  • Splash Screen    • State Mgmt        • API Client    │  │
-│   │  • Home Screen      • Image Picker      • HTTP Service  │  │
-│   │  • Scan Screen      • Result Handler    • Error Handler │  │
-│   │  • History Screen   • Profile Manager                   │  │
-│   │  • Profile Screen                                       │  │
-│   └────────────────────────┬────────────────────────────────┘  │
-│                            │ HTTP POST (multipart/form-data)    │
-│                            ▼                                    │
-│   ☁️ CLOUD BACKEND (Render)                                     │
-│   ┌─────────────────────────────────────────────────────────┐  │
-│   │  🐳 Docker Container                                    │  │
-│   │  ┌───────────────────────────────────────────────────┐  │  │
-│   │  │  Flask REST API                                   │  │  │
-│   │  │  • /predict endpoint                             │  │  │
-│   │  │  • MRI validation                                │  │  │
-│   │  │  • Image preprocessing (224×224)                 │  │  │
-│   │  │  • Grad-CAM heatmap generation                   │  │  │
-│   │  │  • JSON response (class + confidence + heatmap)  │  │  │
-│   │  └───────────────────────────────────────────────────┘  │  │
-│   │                      │                                   │  │
-│   │  ┌───────────────────▼───────────────────────────────┐  │  │
-│   │  │  Stacked Transfer Learning Model                  │  │  │
-│   │  │  EfficientNetB0 + MobileNetV3Small + NASNetMobile │  │  │
-│   │  │  → 4-Class Softmax Output (~87% Val Accuracy)     │  │  │
-│   │  └───────────────────────────────────────────────────┘  │  │
-│   └─────────────────────────────────────────────────────────┘  │
-│                            │ JSON Response                      │
-│                            ▼                                    │
-│   📱 Diagnosis + Confidence + Heatmap displayed on mobile       │
-└─────────────────────────────────────────────────────────────────┘
-```
+The input check wrongly rejects 1.4% of these scans.
 
----
+**Limitations**
 
-## 🛠️ Tech Stack
+- Scans from other hospitals, scanners or sequences may give lower accuracy than this dataset.
+- The model always picks one of its four classes, so other conditions are not recognized.
+- The heatmap is coarse. It shows where the model looked, not the outline of a tumor, and it can miss the lesion.
+- The input check is a simple filter. Other grayscale images with a similar shape can pass.
 
-### Mobile (Frontend)
+## Getting started
 
-| Category | Technology |
-|----------|-----------|
-| **Framework** | Flutter 3.x |
-| **Language** | Dart 3.x |
-| **HTTP Client** | http / dio |
-| **Image Picker** | image_picker |
-| **State Management** | Provider / setState |
-| **UI** | Material Design 3 |
+### 1. Run the backend
 
-### Backend (API)
-
-| Category | Technology |
-|----------|-----------|
-| **Language** | Python 3.8+ |
-| **API Framework** | Flask |
-| **Deep Learning** | TensorFlow / Keras |
-| **Image Processing** | OpenCV / Pillow |
-| **XAI** | Grad-CAM |
-| **Containerization** | Docker |
-| **Cloud Deployment** | Render |
-| **Model** | Stacked Transfer Learning (EfficientNetB0 + MobileNetV3Small + NASNetMobile) |
-
----
-
-## 📁 Project Structure
-
-```
-ScanMyBody---Mobile-App/
-│
-├── 📁 mobile/                         # Flutter mobile application
-│   ├── 📁 lib/
-│   │   ├── 📁 screens/
-│   │   │   ├── splash_screen.dart      # App entry / onboarding
-│   │   │   ├── home_screen.dart        # Dashboard · Quick Actions · Recent Scans
-│   │   │   ├── scan_screen.dart        # MRI upload · Gallery & Camera
-│   │   │   ├── result_screen.dart      # Diagnosis · Confidence · Heatmap
-│   │   │   ├── history_screen.dart     # Scan history with MRI thumbnails
-│   │   │   └── profile_screen.dart     # User profile · Settings
-│   │   ├── 📁 services/
-│   │   │   └── api_service.dart        # Flask API communication
-│   │   ├── 📁 widgets/                 # Reusable UI components
-│   │   ├── 📁 models/
-│   │   │   └── prediction_result.dart  # Prediction data model
-│   │   └── main.dart                   # App entry point
-│   ├── 📁 android/                     # Android platform config
-│   ├── 📁 ios/                         # iOS platform config
-│   └── pubspec.yaml                    # Flutter dependencies
-│
-├── 📁 backend/                         # Python Flask API
-│   ├── app.py                          # Flask app & /predict endpoint
-│   ├── model_loader.py                 # Model loading & inference
-│   ├── preprocessor.py                 # Image preprocessing pipeline
-│   ├── gradcam.py                      # Grad-CAM heatmap generation
-│   ├── requirements.txt                # Python dependencies
-│   └── final_model.keras               # Trained stacked model weights
-│
-├── 🐳 Dockerfile                       # Docker container configuration
-├── render.yaml                         # Render deployment configuration
-├── .gitignore
-└── 📄 README.md                        # Project documentation
-```
-
----
-
-## 🚀 Getting Started
-
-### Backend Setup
+Requires Python 3.10 to 3.12. Run these commands from the project root:
 
 ```bash
-cd backend
 python -m venv venv
-source venv/bin/activate       # Linux / macOS
-venv\Scripts\activate          # Windows
-pip install -r requirements.txt
-python app.py
-# API running at → http://localhost:5000
+venv\Scripts\activate            # Windows
+source venv/bin/activate         # Linux or macOS
+
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
-**requirements.txt**
-```txt
-flask>=2.3.0
-tensorflow>=2.10.0
-keras>=2.10.0
-numpy>=1.23.0
-opencv-python-headless>=4.6.0
-Pillow>=9.2.0
-gunicorn>=20.1.0
+Open `http://localhost:8000/docs` to try the API. The [`samples`](samples) folder has one scan per class.
+
+Or use Docker:
+
+```bash
+docker build -t scanmybody .
+docker run -p 8000:10000 scanmybody
 ```
 
-### Mobile App Setup
+### 2. Run the app
+
+Requires Flutter 3.27 or later.
 
 ```bash
 cd mobile
 flutter pub get
-# Set your API URL in lib/services/api_service.dart:
-# const String baseUrl = 'https://your-render-url.onrender.com';
 flutter run
-flutter build apk --release
 ```
 
-### Docker Setup
+The app connects to `http://10.0.2.2:8000` by default, which is your computer as seen from the Android emulator. On a real phone:
+
+1. Connect the phone and the computer to the same Wi-Fi network.
+2. In the app, open **Settings > Server** and enter your computer's address, for example `http://192.168.1.5:8000`.
+
+To build an APK with a fixed server address:
 
 ```bash
-docker build -t scanmybody-backend .
-docker run -p 5000:5000 scanmybody-backend
-# API available at → http://localhost:5000
+flutter build apk --release --dart-define=API_BASE_URL=https://your-server.example
 ```
 
----
+### 3. Deploy to Render (optional)
 
-## 📡 API Reference
+[`render.yaml`](render.yaml) describes the service. Create a Blueprint from this repository on [Render](https://render.com), then use its URL as the server address in the app.
 
-### `POST /predict`
+## API
 
-**Request**
+### `POST /api/v1/analyze`
+
+Send the image as multipart form data in the `file` field (JPG or PNG, up to 15 MB).
+
+```bash
+curl -F "file=@samples/meningioma.jpg" http://localhost:8000/api/v1/analyze
 ```
-Content-Type: multipart/form-data
-Body: { "image": <brain MRI image file> }
-```
 
-**Response**
 ```json
 {
-  "diagnosis": "Meningioma",
-  "confidence": 100.0,
-  "risk_level": "High Risk",
-  "probabilities": {
-    "glioma": 0.0,
-    "meningioma": 100.0,
-    "no_tumor": 0.0,
-    "pituitary": 0.0
+  "status": "success",
+  "classification": {
+    "type": "meningioma",
+    "confidence": 0.9971,
+    "risk": "High",
+    "class_index": 1,
+    "probabilities": {
+      "glioma": 0.0,
+      "meningioma": 0.9971,
+      "notumor": 0.0022,
+      "pituitary": 0.0007
+    }
   },
-  "heatmap": "<base64_encoded_heatmap_image>",
-  "tumor_location": "central midline region",
-  "status": "success"
+  "xai": {
+    "explanation": "The scan was classified as meningioma with 99.7% confidence. Model attention is focused on the lower-left area of the image."
+  },
+  "gradcam": {
+    "available": true,
+    "heatmap_base64": "iVBORw0KGgo...",
+    "tumor_location": "Model attention is focused on the lower-left area of the image"
+  }
 }
 ```
 
-**Status Codes**
+`risk` is a fixed label per class: High for glioma and meningioma, Medium for pituitary, Low for no tumor. `gradcam` values are `null` when no tumor is found.
 
-| Code | Meaning |
-|------|---------|
-| `200` | Successful prediction |
-| `400` | Invalid or non-MRI image |
-| `500` | Internal server / model error |
+| Status | Meaning |
+|---|---|
+| 200 | Analysis finished |
+| 400 | Unreadable image, or not a brain MRI |
+| 413 | File larger than 15 MB |
+| 500 | Analysis failed |
 
----
+### `GET /api/v1/health`
 
-## ☁️ Deployment
+Returns `{"status": "ok", "model_loaded": true}`.
 
-```yaml
-# render.yaml
-services:
-  - type: web
-    name: scanmybody-api
-    env: docker
-    plan: free
-    dockerfilePath: ./Dockerfile
-    envVars:
-      - key: PORT
-        value: 5000
+## Project structure
+
+```text
+backend/
+  api/endpoints.py          API routes
+  core/config.py            Settings
+  models/                   Model weights and class names
+  services/
+    validator.py            Input check
+    preprocessing.py        Image decoding and transform
+    inference.py            Classifier and Grad-CAM pass
+    gradcam.py              Heatmap image and position text
+    report.py               Explanation text
+  tests/                    API tests
+  training/                 Training and evaluation scripts
+mobile/
+  lib/core/                 Theme, settings, helpers
+  lib/features/             One folder per screen
+  lib/models/               Data classes
+  lib/services/             API client and scan history
+  test/                     App tests
+docs/images/                Images used in this file
+samples/                    Example scans
+Dockerfile
+render.yaml
 ```
 
-**Steps:**
-1. Push code to GitHub
-2. Connect repo to [Render](https://render.com)
-3. Render auto-detects `render.yaml` and deploys the Docker container
-4. Update `baseUrl` in Flutter app with the live Render URL
-5. Build and release the Flutter APK
+## Tests
 
----
+```bash
+pip install -r backend/requirements-dev.txt
+pytest
 
-## 🔬 How It Works
-
-```
-User opens ScanMyBody app (Splash Screen)
-        │
-        ▼
-Home Dashboard → Tap "Start Scan" or "New Scan"
-        │
-        ▼
-Select MRI from Gallery or Camera
-        │
-        ▼
-App validates image → Non-MRI rejected with error dialog
-        │
-        ▼
-POST /predict → Flask API on Render (multipart/form-data)
-        │
-        ▼
-Backend: Resize 224×224 → Normalize → Model Inference
-        │
-        ▼
-Stacked TL Model → 4-Class Softmax probabilities
-        │
-        ▼
-Grad-CAM heatmap generated (Low→Mild→High→Critical)
-        │
-        ▼
-JSON response → Mobile app
-        │
-        ▼
-Analysis Report Screen:
-  ✅ Diagnosis (e.g. Meningioma)
-  📊 AI Confidence % + progress bar
-  🌡️ Heatmap with tumor location info
-  🧠 AI Explanation + Key Characteristics
-  💡 Clinical Recommendations
-  📤 Share / Save to Gallery
-        │
-        ▼
-Scan saved to History with timestamp & diagnosis tag
+cd mobile
+flutter analyze
+flutter test
 ```
 
----
+## Training
 
-## 🏷️ Classification Classes
+The dataset folder needs `Training`, `Validation` and `Testing` sub-folders, each with one folder per class.
 
-| Class | Description | Risk Level |
-|-------|-------------|------------|
-| 🔴 **Glioma** | Malignant tumor from glial cells — most common primary brain tumor in adults | High |
-| 🟡 **Meningioma** | Tumor from the meninges — typically benign, slow-growing | Moderate |
-| 🟢 **No Tumor** | Healthy brain MRI — no tumor detected | Low |
-| 🔵 **Pituitary** | Tumor in the pituitary gland — usually non-cancerous | Low–Moderate |
+```bash
+python backend/training/train.py --data "path/to/dataset"
+python -m backend.training.evaluate "path/to/dataset/Testing" --exclude "path/to/dataset/Training"
+```
 
-> ⚠️ **Medical Disclaimer:** ScanMyBody is intended for **research and educational purposes only**. It is not a substitute for professional medical diagnosis. Always consult a qualified neurologist or radiologist for clinical decisions.
+## Related project
 
+[Explainable AI for Brain Tumor Classification with Stacked Transfer Learning](https://github.com/KSRAKUL/Explainable-AI-for-Brain-Tumor-classification-with-Stacked-Transfer-Learning)
 
-## 🔗 Related Project
+## Author
 
-> **[🧠 Explainable AI for Brain Tumor Classification with Stacked Transfer Learning](https://github.com/KSRAKUL/Explainable-AI-for-Brain-Tumor-classification-with-Stacked-Transfer-Learning)**
-> — Core AI research project with full model training pipeline, SHAP/Grad-CAM XAI analysis, confusion matrix results, and desktop GUI.
-
----
-
-## 🤝 Contributing
-
-1. **Fork** the repository
-2. **Create** a feature branch: `git checkout -b feature/your-feature`
-3. **Commit** your changes: `git commit -m 'Add feature'`
-4. **Push** to the branch: `git push origin feature/your-feature`
-5. **Open** a Pull Request
-
----
-
-## 👨‍💻 Author
-
-<div align="center">
-
-**KSRAKUL**
-
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/ksrakul)
-[![GitHub](https://img.shields.io/badge/GitHub-KSRAKUL-181717?style=for-the-badge&logo=github)](https://github.com/KSRAKUL)
-
-*If this project helped you, please ⭐ star the repository on GitHub!*
-
----
-
-**Made with ❤️ for accessible AI in Medical Imaging**
-
-`Flutter` · `Python` · `Flask` · `Docker` · `Render` · `Deep Learning` · `Brain MRI` · `Healthcare AI`
-
-</div>
+**KSRAKUL** - [GitHub](https://github.com/KSRAKUL) | [LinkedIn](https://www.linkedin.com/in/ksrakul)

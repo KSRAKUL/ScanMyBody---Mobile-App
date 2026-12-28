@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/settings/app_settings.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/theme_notifier.dart';
+import '../../services/api_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -11,31 +12,60 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final ThemeNotifier _themeNotifier = ThemeNotifier();
-  bool _notifications = true;
-  bool _saveHistory = true;
+  final _settings = AppSettings.instance;
 
   @override
   void initState() {
     super.initState();
-    _themeNotifier.addListener(_onThemeChanged);
+    _settings.addListener(_refresh);
   }
 
-  void _onThemeChanged() => setState(() {});
+  void _refresh() => setState(() {});
+
+  Future<void> _editServer() async {
+    final controller = TextEditingController(text: _settings.serverUrl);
+    final url = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Server address', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600)),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          decoration: const InputDecoration(
+            hintText: 'http://192.168.1.5:8000',
+            helperText: 'Leave empty to use the default server',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Save and test')),
+        ],
+      ),
+    );
+    if (url == null) return;
+    await _settings.setServerUrl(url);
+    final reachable = await ApiService().isServerReachable();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(reachable ? 'Connected to the server' : 'Saved, but the server did not respond'),
+      backgroundColor: reachable ? AppColors.success : AppColors.danger,
+    ));
+  }
 
   @override
   void dispose() {
-    _themeNotifier.removeListener(_onThemeChanged);
+    _settings.removeListener(_refresh);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF0F172A) : AppColors.background;
-    final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final subtextColor = isDark ? Colors.white70 : AppColors.textSecondary;
+    final palette = AppPalette.of(context);
+    final bgColor = palette.background;
+    final cardColor = palette.card;
+    final textColor = palette.text;
+    final subtextColor = palette.subtext;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -65,15 +95,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Text('Preferences', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: subtextColor)),
               const SizedBox(height: 12),
-              _buildToggleSetting(Icons.notifications_outlined, 'Notifications', 'Get alerts for scan results', _notifications, (v) => setState(() => _notifications = v), cardColor, textColor, subtextColor),
-              _buildToggleSetting(Icons.dark_mode_outlined, 'Dark Mode', 'Switch to dark theme', _themeNotifier.isDarkMode, (v) => _themeNotifier.setDarkMode(v), cardColor, textColor, subtextColor),
-              _buildToggleSetting(Icons.history, 'Save History', 'Keep scan history locally', _saveHistory, (v) => setState(() => _saveHistory = v), cardColor, textColor, subtextColor),
+              _buildToggleSetting(Icons.dark_mode_outlined, 'Dark Mode', 'Switch to dark theme', _settings.isDarkMode, _settings.setDarkMode, cardColor, textColor, subtextColor),
+              _buildToggleSetting(Icons.history, 'Save History', 'Keep scans on this device', _settings.saveHistory, _settings.setSaveHistory, cardColor, textColor, subtextColor),
+              GestureDetector(
+                onTap: _editServer,
+                child: _buildInfoItem(Icons.dns_outlined, 'Server', _settings.serverUrl, cardColor, textColor),
+              ),
               const SizedBox(height: 24),
               Text('About', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: subtextColor)),
               const SizedBox(height: 12),
-              _buildInfoItem(Icons.info_outline, 'Version', '1.0.0', cardColor, textColor),
-              _buildInfoItem(Icons.psychology, 'AI Model', 'Stacked Model', cardColor, textColor),
-              _buildInfoItem(Icons.verified, 'Accuracy', '95%+', cardColor, textColor),
+              _buildInfoItem(Icons.info_outline, 'Version', '1.1.0', cardColor, textColor),
+              _buildInfoItem(Icons.psychology, 'AI Model', 'EfficientNet-B0', cardColor, textColor),
+              _buildInfoItem(Icons.verified, 'Test accuracy', '98.2%', cardColor, textColor),
               const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.all(16),
@@ -83,7 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const Icon(Icons.warning_amber_rounded, color: AppColors.warning),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text('This app is for screening only. Always consult a medical professional.',
+                      child: Text('This app is for research and education only. Always consult a medical professional.',
                         style: GoogleFonts.poppins(fontSize: 12, color: AppColors.warning)),
                     ),
                   ],
@@ -145,8 +178,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Icon(icon, color: AppColors.success, size: 22),
           ),
           const SizedBox(width: 14),
-          Expanded(child: Text(title, style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500, color: textColor))),
-          Text(value, style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primaryBlue)),
+          Text(title, style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500, color: textColor)),
+          const SizedBox(width: 14),
+          Expanded(child: Text(value, textAlign: TextAlign.end, style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primaryBlue))),
         ],
       ),
     );

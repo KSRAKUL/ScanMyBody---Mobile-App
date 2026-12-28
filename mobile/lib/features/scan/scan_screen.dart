@@ -1,5 +1,5 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_theme.dart';
@@ -33,31 +33,36 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    final picker = ImagePicker();
-    final image = await picker.pickImage(source: source);
-    if (image != null) {
+    try {
+      final image = await ImagePicker().pickImage(source: source, maxWidth: 2048, maxHeight: 2048);
+      if (image == null) return;
       final bytes = await image.readAsBytes();
-      setState(() { _selectedImage = image; _imageBytes = bytes; });
+      if (mounted) setState(() { _selectedImage = image; _imageBytes = bytes; });
+    } on PlatformException catch (e) {
+      if (mounted) _showError(e.message ?? 'Could not open the image. Check the app permissions.');
     }
   }
 
   Future<void> _analyzeImage() async {
-    if (_selectedImage == null) return;
+    final image = _selectedImage;
+    final bytes = _imageBytes;
+    if (image == null || bytes == null) return;
     setState(() => _isAnalyzing = true);
-    final result = await _apiService.analyzeImage(_selectedImage!);
-    setState(() => _isAnalyzing = false);
-    
-    if (result.success && mounted) {
+    try {
+      final result = await _apiService.analyzeImage(image);
+      if (!mounted) return;
       Navigator.push(context, PageRouteBuilder(
-        pageBuilder: (_, __, ___) => ResultScreen(data: result.data!, originalImageBytes: _imageBytes!),
+        pageBuilder: (_, __, ___) => ResultScreen(result: result, image: bytes),
         transitionsBuilder: (_, animation, __, child) => SlideTransition(
           position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
           child: child,
         ),
         transitionDuration: const Duration(milliseconds: 400),
       ));
-    } else if (mounted) {
-      _showError(result.error ?? 'Analysis failed');
+    } on ApiException catch (e) {
+      if (mounted) _showError(e.message);
+    } finally {
+      if (mounted) setState(() => _isAnalyzing = false);
     }
   }
 
@@ -67,7 +72,7 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
       title: Row(children: [
         const Icon(Icons.error_outline, color: AppColors.danger, size: 28),
         const SizedBox(width: 12),
-        Text('Error', style: GoogleFonts.poppins(color: AppColors.danger, fontSize: 18, fontWeight: FontWeight.w600)),
+        Text('Analysis failed', style: GoogleFonts.poppins(color: AppColors.danger, fontSize: 18, fontWeight: FontWeight.w600)),
       ]),
       content: Text(message, style: GoogleFonts.poppins(fontSize: 14)),
       actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text('OK', style: GoogleFonts.poppins(color: AppColors.primaryBlue, fontWeight: FontWeight.w600)))],
@@ -76,11 +81,12 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF0F172A) : AppColors.background;
-    final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final subtextColor = isDark ? Colors.white70 : AppColors.textSecondary;
+    final palette = AppPalette.of(context);
+    final isDark = palette.isDark;
+    final bgColor = palette.background;
+    final cardColor = palette.card;
+    final textColor = palette.text;
+    final subtextColor = palette.subtext;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -137,7 +143,7 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
             color: cardColor,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: _selectedImage != null ? AppColors.primaryBlue : (isDark ? Colors.white24 : AppColors.textLight.withOpacity(0.2 + (_pulseController.value * 0.1))),
+              color: _selectedImage != null ? AppColors.primaryBlue : (isDark ? Colors.white24 : AppColors.textLight.withValues(alpha: 0.2 + _pulseController.value * 0.1)),
               width: 2,
             ),
             boxShadow: isDark ? null : [BoxShadow(color: _selectedImage != null ? AppColors.primaryBlue.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.03), blurRadius: 20, offset: const Offset(0, 10))],
@@ -145,7 +151,7 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
           child: ClipRRect(
             borderRadius: BorderRadius.circular(22),
             child: _imageBytes != null
-                ? Stack(fit: StackFit.expand, children: [Image.memory(_imageBytes!, fit: BoxFit.cover), if (_isAnalyzing) _buildAnalyzingOverlay()])
+                ? Stack(fit: StackFit.expand, children: [Image.memory(_imageBytes!, fit: BoxFit.contain), if (_isAnalyzing) _buildAnalyzingOverlay()])
                 : _buildEmptyState(textColor, subtextColor),
           ),
         );
@@ -222,7 +228,7 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
       ),
       const SizedBox(height: 12),
       TextButton(
-        onPressed: () => setState(() { _selectedImage = null; _imageBytes = null; }),
+        onPressed: _isAnalyzing ? null : () => setState(() { _selectedImage = null; _imageBytes = null; }),
         child: Text('Choose Different Image', style: GoogleFonts.poppins(color: AppColors.primaryBlue, fontWeight: FontWeight.w500)),
       ),
     ]);
@@ -231,7 +237,7 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
   Widget _buildInfoCard(bool isDark) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.primaryBlue.withOpacity(isDark ? 0.15 : 0.05), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.primaryBlue.withValues(alpha: 0.1))),
+      decoration: BoxDecoration(color: AppColors.primaryBlue.withValues(alpha: isDark ? 0.15 : 0.05), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.primaryBlue.withValues(alpha: 0.1))),
       child: Row(children: [
         const Icon(Icons.info_outline, color: AppColors.primaryBlue, size: 20),
         const SizedBox(width: 10),

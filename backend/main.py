@@ -1,42 +1,43 @@
-import os
+"""FastAPI entry point. Run with: uvicorn backend.main:app --port 8000"""
+
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from backend.api.endpoints import router
 from backend.core.config import settings
-from backend.api.endpoints import router as api_router
+from backend.services.inference import classifier
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Fail at startup if the weights are missing or corrupt. The API must never
+    # answer with a made-up diagnosis.
+    classifier.load()
+    yield
+
 
 app = FastAPI(
-    title="Brain Tumor Detection API",
-    description="Medical-grade AI API for Brain Tumor Detection (Classification + Segmentation + XAI)",
-    version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    title=settings.project_name,
+    description="Brain tumor classification from MRI scans, with Grad-CAM explanations.",
+    version=settings.version,
+    lifespan=lifespan,
 )
-
-# CORS Configuration
-origins = [
-    "*", # Allow all for mobile dev
-]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=["*"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
-app.include_router(api_router, prefix="/api/v1")
+app.include_router(router, prefix=settings.api_prefix)
+
 
 @app.get("/")
-def health_check():
-    return {
-        "status": "online",
-        "service": "Brain Tumor Detection AI",
-        "version": "1.0.0"
-    }
-
-if __name__ == "__main__":
-    import uvicorn
-    # Use PORT env var for Render, fallback to 8000 for local dev
-    port = int(os.environ.get("PORT", 8000))
-    uvicorn.run("backend.main:app", host="0.0.0.0", port=port, reload=False)
+def root():
+    return {"status": "online", "service": settings.project_name, "version": settings.version}

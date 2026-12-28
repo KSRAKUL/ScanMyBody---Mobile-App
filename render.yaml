@@ -4,7 +4,4 @@ services:
     name: scanmybody-api
     runtime: docker
     plan: free
-    healthCheckPath: /
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.11.0
+    healthCheckPath: /api/v1/health

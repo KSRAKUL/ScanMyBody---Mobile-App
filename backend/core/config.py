@@ -1,19 +1,23 @@
-import os
-from pydantic_settings import BaseSettings
+"""Application settings. Every value can be overridden by an environment variable."""
+
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
+
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "Brain Tumor Detection"
-    API_V1_STR: str = "/api/v1"
-    
-    # Model Paths - relative to backend folder
-    MODEL_DIR: str = os.path.join(os.path.dirname(__file__), "../models")
-    CLASSIFIER_PATH: str = os.path.join(MODEL_DIR, "classifier_real.pth")
-    CLASSES_PATH: str = os.path.join(MODEL_DIR, "classes.txt")
-    
-    # Validation Rules
-    ALLOWED_EXTENSIONS: set = {"jpg", "jpeg", "png", "dicom"}
-    
-    class Config:
-        case_sensitive = True
+    model_config = SettingsConfigDict(env_prefix="SMB_")
+
+    project_name: str = "ScanMyBody API"
+    version: str = "1.1.0"
+    api_prefix: str = "/api/v1"
+
+    classifier_path: Path = MODEL_DIR / "classifier_real.pth"
+    classes_path: Path = MODEL_DIR / "classes.txt"
+
+    max_upload_mb: int = 15
+
 
 settings = Settings()

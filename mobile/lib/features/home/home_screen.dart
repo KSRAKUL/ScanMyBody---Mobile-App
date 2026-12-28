@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/settings/app_settings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../models/scan_record.dart';
 import '../../services/history_service.dart';
-import '../../services/user_preferences.dart';
 import '../scan/scan_screen.dart';
 import '../history/history_screen.dart';
 import '../profile/profile_screen.dart';
@@ -17,7 +19,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late AnimationController _fadeController;
-  int _currentIndex = 0;
   List<ScanRecord> _recentScans = [];
   String _userName = 'Patient';
 
@@ -29,15 +30,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _loadData() async {
-    await UserPreferences().loadUserName();
-    final records = await HistoryService().getHistory();
+    final records = await HistoryService.instance.getHistory();
+    if (!mounted) return;
     setState(() {
-      _userName = UserPreferences().userName;
+      _userName = AppSettings.instance.userName;
       _recentScans = records.take(3).toList();
     });
   }
-
-
 
   @override
   void dispose() {
@@ -62,25 +61,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     )).then((_) => _loadData());
   }
 
-  String _formatDate(DateTime date) {
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
-  }
-
-  String _formatTime(DateTime date) {
-    final hour = date.hour > 12 ? date.hour - 12 : (date.hour == 0 ? 12 : date.hour);
-    final period = date.hour >= 12 ? 'PM' : 'AM';
-    return '$hour:${date.minute.toString().padLeft(2, '0')} $period';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF0F172A) : AppColors.background;
-    final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final subtextColor = isDark ? Colors.white70 : AppColors.textSecondary;
-    final lightTextColor = isDark ? Colors.white54 : AppColors.textLight;
+    final palette = AppPalette.of(context);
+    final isDark = palette.isDark;
+    final bgColor = palette.background;
+    final cardColor = palette.card;
+    final textColor = palette.text;
+    final subtextColor = palette.subtext;
+    final lightTextColor = palette.faint;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -130,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Welcome Back 👋', style: GoogleFonts.poppins(fontSize: 13, color: subtextColor)),
+              Text('Welcome back', style: GoogleFonts.poppins(fontSize: 13, color: subtextColor)),
               const SizedBox(height: 2),
               Text(_userName, style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600, color: textColor)),
             ],
@@ -281,7 +270,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildScanCard(ScanRecord record, bool isDark, Color cardColor, Color textColor, Color lightTextColor) {
-    final statusColor = record.tumorType.toLowerCase().contains('no tumor') ? AppColors.success : (record.tumorType.toLowerCase().contains('glioma') ? AppColors.danger : AppColors.warning);
+    final color = statusColor(record.tumorType, record.risk);
     
     return GestureDetector(
       onTap: () => _navigateTo(const HistoryScreen()),
@@ -302,14 +291,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 children: [
                   Text('Brain MRI Scan', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: textColor)),
                   const SizedBox(height: 4),
-                  Text('${_formatDate(record.timestamp)} • ${_formatTime(record.timestamp)}', style: GoogleFonts.poppins(fontSize: 12, color: lightTextColor)),
+                  Text(formatDateTime(record.timestamp), style: GoogleFonts.poppins(fontSize: 12, color: lightTextColor)),
                 ],
               ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-              child: Text(record.tumorType, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor)),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+              child: Text(record.tumorType, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600, color: color)),
             ),
           ],
         ),
@@ -338,10 +327,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildNavItem(IconData icon, String label, int index, Color lightTextColor) {
-    final isSelected = _currentIndex == index;
+    final isSelected = index == 0; // The other tabs open as pages on top of Home.
     return GestureDetector(
       onTap: () {
-        setState(() => _currentIndex = index);
         if (index == 1) _navigateTo(const ScanScreen());
         if (index == 2) _navigateTo(const HistoryScreen());
         if (index == 3) _navigateTo(const ProfileScreen());

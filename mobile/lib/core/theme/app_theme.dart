@@ -64,6 +64,45 @@ class AppColors {
   );
 }
 
+/// Surface and text colours for the current light or dark theme.
+class AppPalette {
+  final bool isDark;
+  final Color background, card, inset, text, subtext, faint;
+
+  const AppPalette._({
+    required this.isDark,
+    required this.background,
+    required this.card,
+    required this.inset,
+    required this.text,
+    required this.subtext,
+    required this.faint,
+  });
+
+  static const _light = AppPalette._(
+    isDark: false,
+    background: AppColors.background,
+    card: Colors.white,
+    inset: AppColors.background,
+    text: AppColors.textPrimary,
+    subtext: AppColors.textSecondary,
+    faint: AppColors.textLight,
+  );
+
+  static const _dark = AppPalette._(
+    isDark: true,
+    background: Color(0xFF0F172A),
+    card: Color(0xFF1E293B),
+    inset: Color(0xFF334155),
+    text: Colors.white,
+    subtext: Colors.white70,
+    faint: Colors.white54,
+  );
+
+  static AppPalette of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? _dark : _light;
+}
+
 /// Premium Shadows
 class AppShadows {
   static List<BoxShadow> get small => [
@@ -176,7 +215,6 @@ class AppTheme {
       secondary: AppColors.secondaryTeal,
       tertiary: AppColors.primaryAccent,
       surface: AppColors.surface,
-      background: AppColors.background,
       error: AppColors.danger,
     ),
     
@@ -267,7 +305,6 @@ class AppTheme {
       secondary: AppColors.secondaryTeal,
       tertiary: AppColors.primaryAccent,
       surface: const Color(0xFF1E293B),
-      background: const Color(0xFF0F172A),
       error: AppColors.danger,
     ),
     

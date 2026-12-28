@@ -218,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         const SizedBox(width: 14),
         Expanded(child: _buildGlassCard(Icons.psychology_outlined, 'AI\nPowered')),
         const SizedBox(width: 14),
-        Expanded(child: _buildGlassCard(Icons.local_hospital_rounded, 'Expert\nAdvice')),
+        Expanded(child: _buildGlassCard(Icons.thermostat_rounded, 'Visual\nHeatmap')),
       ],
     );
   }
@@ -295,7 +295,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
   Widget _buildTermsText() {
     return Text(
-      'By continuing, you agree to our Terms & Privacy Policy',
+      'For research and education only. Not a medical device.',
       style: GoogleFonts.poppins(fontSize: 11, color: Colors.white.withValues(alpha: 0.5)),
       textAlign: TextAlign.center,
     );

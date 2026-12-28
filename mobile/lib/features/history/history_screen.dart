@@ -1,8 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../models/scan_record.dart';
 import '../../services/history_service.dart';
+import '../results/result_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -22,28 +24,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _loadHistory() async {
-    final records = await HistoryService().getHistory();
+    final records = await HistoryService.instance.getHistory();
+    if (!mounted) return;
     setState(() { _records = records; _isLoading = false; });
   }
 
-  String _formatDate(DateTime date) {
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  Future<void> _openReport(ScanRecord record) async {
+    final file = HistoryService.instance.imageFile(record);
+    if (!file.existsSync()) return;
+    final image = await file.readAsBytes();
+    final result = await HistoryService.instance.loadResult(record);
+    if (!mounted) return;
+    Navigator.push(context, MaterialPageRoute(
+      builder: (_) => ResultScreen(result: result, image: image, isSaved: true),
+    ));
   }
 
-  String _formatTime(DateTime date) {
-    final hour = date.hour > 12 ? date.hour - 12 : date.hour;
-    final period = date.hour >= 12 ? 'PM' : 'AM';
-    return '${hour == 0 ? 12 : hour}:${date.minute.toString().padLeft(2, '0')} $period';
-  }
-
-  Color _getStatusColor(String tumorType) {
-    if (tumorType.toLowerCase().contains('no tumor')) return AppColors.success;
-    if (tumorType.toLowerCase().contains('glioma')) return AppColors.danger;
-    return AppColors.warning;
-  }
-
-  Future<void> _deleteRecord(ScanRecord record) async {
+  Future<bool> _confirmDelete() async {
     final confirm = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('Delete Scan?', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
@@ -53,20 +50,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ElevatedButton(onPressed: () => Navigator.pop(context, true), style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger), child: Text('Delete', style: GoogleFonts.poppins(color: Colors.white))),
       ],
     ));
-    if (confirm == true) {
-      await HistoryService().deleteRecord(record.id);
-      _loadHistory();
-    }
+    return confirm ?? false;
+  }
+
+  void _deleteRecord(ScanRecord record) {
+    setState(() => _records.remove(record)); // Dismissible needs it gone at once.
+    HistoryService.instance.deleteRecord(record);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF0F172A) : AppColors.background;
-    final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final subtextColor = isDark ? Colors.white70 : AppColors.textSecondary;
-    final lightTextColor = isDark ? Colors.white54 : AppColors.textLight;
+    final palette = AppPalette.of(context);
+    final isDark = palette.isDark;
+    final bgColor = palette.background;
+    final cardColor = palette.card;
+    final textColor = palette.text;
+    final subtextColor = palette.subtext;
+    final lightTextColor = palette.faint;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -121,12 +121,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _buildScanCard(ScanRecord record, bool isDark, Color cardColor, Color textColor, Color lightTextColor) {
-    final statusColor = _getStatusColor(record.tumorType);
-    final file = File(record.imagePath);
+    final color = statusColor(record.tumorType, record.risk);
+    final file = HistoryService.instance.imageFile(record);
     
     return Dismissible(
       key: Key(record.id),
       direction: DismissDirection.endToStart,
+      confirmDismiss: (_) => _confirmDelete(),
       onDismissed: (_) => _deleteRecord(record),
       background: Container(
         margin: const EdgeInsets.only(bottom: 16),
@@ -135,7 +136,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         padding: const EdgeInsets.only(right: 24),
         child: const Icon(Icons.delete_outline, color: Colors.white, size: 28),
       ),
-      child: Container(
+      child: GestureDetector(onTap: () => _openReport(record), child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(20), boxShadow: isDark ? null : AppShadows.small),
         child: Column(
@@ -162,14 +163,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           children: [
                             Text('Brain MRI Scan', style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600, color: textColor)),
                             const SizedBox(height: 4),
-                            Text('${_formatDate(record.timestamp)} • ${_formatTime(record.timestamp)}', style: GoogleFonts.poppins(fontSize: 12, color: lightTextColor)),
+                            Text(formatDateTime(record.timestamp), style: GoogleFonts.poppins(fontSize: 12, color: lightTextColor)),
                           ],
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                        decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                        child: Text(record.tumorType, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor)),
+                        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                        child: Text(record.tumorType, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600, color: color)),
                       ),
                     ],
                   ),
@@ -177,14 +178,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   Row(children: [
                     _buildStatChip(Icons.verified, '${(record.confidence * 100).toStringAsFixed(0)}%', AppColors.primaryBlue),
                     const SizedBox(width: 10),
-                    _buildStatChip(Icons.warning_amber_rounded, '${record.risk} Risk', statusColor),
+                    _buildStatChip(Icons.warning_amber_rounded, '${record.risk} Risk', color),
                   ]),
                 ],
               ),
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

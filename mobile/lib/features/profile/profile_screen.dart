@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/settings/app_settings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/analysis_result.dart';
+import '../../models/scan_record.dart';
 import '../../services/history_service.dart';
-import '../../services/user_preferences.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -24,10 +26,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadData() async {
-    await UserPreferences().loadUserName();
-    final records = await HistoryService().getHistory();
+    final records = await HistoryService.instance.getHistory();
+    if (!mounted) return;
     setState(() {
-      _userName = UserPreferences().userName;
+      _userName = AppSettings.instance.userName;
       _scanCount = records.length;
       _notifications = records.take(5).toList();
     });
@@ -43,7 +45,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         content: TextField(
           controller: controller,
           decoration: InputDecoration(
-            hintText: 'Enter your name as per Aadhar',
+            hintText: 'Enter your name',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           autofocus: true,
@@ -59,8 +61,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
     if (newName != null && newName.isNotEmpty) {
-      await UserPreferences().setUserName(newName);
-      setState(() => _userName = newName);
+      await AppSettings.instance.setUserName(newName);
+      if (mounted) setState(() => _userName = newName);
     }
   }
 
@@ -91,7 +93,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     itemCount: _notifications.length,
                     itemBuilder: (context, index) {
                       final record = _notifications[index];
-                      final hasTumor = !record.tumorType.toLowerCase().contains('no tumor');
+                      final hasTumor = AnalysisResult.isTumor(record.tumorType);
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(16),
@@ -108,9 +110,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(hasTumor ? 'Tumor Detected' : 'No Tumor Detected', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: hasTumor ? AppColors.danger : AppColors.success)),
+                                  Text(hasTumor ? 'Possible Tumor Detected' : 'No Tumor Detected', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: hasTumor ? AppColors.danger : AppColors.success)),
                                   const SizedBox(height: 4),
-                                  Text(hasTumor ? '${record.tumorType} - Please consult a doctor' : 'You are safe! No abnormalities found', style: GoogleFonts.poppins(fontSize: 12, color: isDark ? Colors.white70 : AppColors.textSecondary)),
+                                  Text(hasTumor ? '${record.tumorType} - Please consult a doctor' : 'The model found no sign of a tumor', style: GoogleFonts.poppins(fontSize: 12, color: isDark ? Colors.white70 : AppColors.textSecondary)),
                                 ],
                               ),
                             ),
@@ -141,11 +143,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 20), decoration: BoxDecoration(color: Colors.grey[400], borderRadius: BorderRadius.circular(2)))),
-              Text('Privacy & Medical Standards', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600, color: isDark ? Colors.white : AppColors.textPrimary)),
+              Text('Privacy & Medical Notice', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600, color: isDark ? Colors.white : AppColors.textPrimary)),
               const SizedBox(height: 20),
-              _privacySection('Data Protection', 'Your medical data is encrypted and stored securely on your device. We do not share your MRI scans with third parties.', Icons.security, isDark),
-              _privacySection('Medical Disclaimer', 'This app is for screening purposes only. Always consult a qualified healthcare provider for diagnosis.', Icons.medical_services, isDark),
-              _privacySection('HIPAA Compliance', 'We follow HIPAA guidelines to ensure the privacy and security of your health information.', Icons.verified_user, isDark),
+              _privacySection('Data Protection', 'Your scan history is kept in the private storage of this app on your device. To analyze a scan, the image is sent to the server set in Settings, which does not keep a copy.', Icons.security, isDark),
+              _privacySection('Medical Disclaimer', 'This app is for research and education only. Always consult a qualified healthcare provider for diagnosis.', Icons.medical_services, isDark),
+              _privacySection('Not a Medical Device', 'This is a research and education project. It is not certified for clinical use and makes no claim of HIPAA compliance.', Icons.gpp_maybe, isDark),
               _privacySection('Consent', 'By using this app, you consent to AI-based analysis of your MRI images. You may delete your data at any time.', Icons.handshake, isDark),
               _privacySection('Accuracy Notice', 'AI predictions may not be 100% accurate. A negative result does not guarantee absence of disease.', Icons.info, isDark),
             ],
@@ -215,7 +217,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   GestureDetector(
                     onTap: () {
                       Clipboard.setData(const ClipboardData(text: 'ksrakul27@gmail.com'));
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Email copied!', style: GoogleFonts.poppins()), backgroundColor: AppColors.success));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Email copied', style: GoogleFonts.poppins()), backgroundColor: AppColors.success));
                     },
                     child: Container(
                       padding: const EdgeInsets.all(10),
@@ -256,18 +258,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 12),
               Text('ScanMyBody', style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppColors.textPrimary)),
-              Text('Version 1.0.0', style: GoogleFonts.poppins(fontSize: 12, color: isDark ? Colors.white54 : AppColors.textLight)),
+              Text('Version 1.1.0', style: GoogleFonts.poppins(fontSize: 12, color: isDark ? Colors.white54 : AppColors.textLight)),
               const SizedBox(height: 14),
-              Text('AI-powered brain tumor detection using deep learning. Our Stacked Model provides accurate predictions for early screening.', style: GoogleFonts.poppins(fontSize: 12, color: isDark ? Colors.white70 : AppColors.textSecondary, height: 1.5), textAlign: TextAlign.center),
+              Text('Brain tumor classification from MRI scans with an EfficientNet-B0 deep learning model and Grad-CAM heatmaps.', style: GoogleFonts.poppins(fontSize: 12, color: isDark ? Colors.white70 : AppColors.textSecondary, height: 1.5), textAlign: TextAlign.center),
               const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _aboutChip('95%+', 'Accuracy', AppColors.success),
+                  _aboutChip('98.2%', 'Test accuracy', AppColors.success),
                   const SizedBox(width: 12),
-                  _aboutChip('AI', 'Powered', AppColors.primaryBlue),
+                  _aboutChip('4', 'Classes', AppColors.primaryBlue),
                   const SizedBox(width: 12),
-                  _aboutChip('Fast', 'Analysis', AppColors.warning),
+                  _aboutChip('Grad-CAM', 'Heatmap', AppColors.warning),
                 ],
               ),
               const SizedBox(height: 14),
@@ -294,11 +296,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF0F172A) : AppColors.background;
-    final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final subtextColor = isDark ? Colors.white70 : AppColors.textSecondary;
+    final palette = AppPalette.of(context);
+    final bgColor = palette.background;
+    final cardColor = palette.card;
+    final textColor = palette.text;
+    final subtextColor = palette.subtext;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -358,7 +360,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               // Menu Items
               _buildMenuItem(Icons.person_outline, 'Edit Profile', 'Change your name', _editName, cardColor, textColor, subtextColor),
               _buildMenuItem(Icons.notifications_outlined, 'Notifications', 'View scan alerts', _showNotifications, cardColor, textColor, subtextColor),
-              _buildMenuItem(Icons.security_outlined, 'Privacy', 'Medical standards', _showPrivacy, cardColor, textColor, subtextColor),
+              _buildMenuItem(Icons.security_outlined, 'Privacy', 'Data use and medical notice', _showPrivacy, cardColor, textColor, subtextColor),
               _buildMenuItem(Icons.help_outline, 'Help & Support', 'Contact us', _showHelp, cardColor, textColor, subtextColor),
               _buildMenuItem(Icons.info_outline, 'About', 'App information', _showAbout, cardColor, textColor, subtextColor),
               const SizedBox(height: 20),
